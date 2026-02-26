@@ -1,9 +1,4 @@
-# 🛡️ 2FA Bypass Mastery Lab
-
-> ⚠️ **INTENTIONALLY VULNERABLE APPLICATION — EDUCATIONAL USE ONLY**  
-> Do not deploy in production. Do not expose to public networks.
-
-A progressive web application with **16 levels** of 2FA authentication vulnerabilities,
+A web application with **16 levels** of 2FA authentication vulnerabilities,
 designed for hands-on security training using Burp Suite and manual exploitation.
 
 ---
