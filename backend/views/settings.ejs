@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Settings — 2FA Lab</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <nav class="navbar"><div class="nav-brand">🛡️ 2FA Lab <span class="badge-vuln">⚠️ VULNERABLE</span></div><div class="nav-links"><a href="/">Home</a><a href="/dashboard">Dashboard</a></div></nav>
+  <div class="dashboard-page">
+    <h1>⚙️ Account Settings</h1>
+    <div class="settings-grid">
+      <div class="panel-card">
+        <h3>Change Email</h3>
+        <div class="input-group"><label>New Email</label><input type="email" id="newEmail"></div>
+        <button onclick="changeEmail()" class="btn-primary">Update Email</button>
+      </div>
+      <div class="panel-card">
+        <h3>Change Password (Level 13)</h3>
+        <div class="input-group"><label>New Password</label><input type="password" id="newPass"></div>
+        <button onclick="changePass()" class="btn-primary">Change Password</button>
+        <p class="vuln-note">⚠️ This silently disables 2FA!</p>
+      </div>
+    </div>
+    <div id="output" class="response-output"></div>
+  </div>
+  <script>
+    async function changeEmail() {
+      const r = await fetch('/api/user/settings/email', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({newEmail: document.getElementById('newEmail').value})});
+      document.getElementById('output').textContent = JSON.stringify(await r.json(), null, 2);
+    }
+    async function changePass() {
+      const r = await fetch('/api/2fa/level13/password-change', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({newPassword: document.getElementById('newPass').value})});
+      document.getElementById('output').textContent = JSON.stringify(await r.json(), null, 2);
+    }
+  </script>
+</body>
+</html>

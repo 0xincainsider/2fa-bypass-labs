@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Dashboard — 2FA Lab</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <nav class="navbar"><div class="nav-brand">🛡️ 2FA Lab <span class="badge-vuln">⚠️ VULNERABLE</span></div><div class="nav-links"><a href="/">Home</a><a href="/admin">Admin</a><a href="#" onclick="logout()">Logout</a></div></nav>
+  <div class="dashboard-page">
+    <h1>📊 User Dashboard</h1>
+    <button onclick="loadDashboard()" class="btn-primary">Load Session Info</button>
+    <div id="output" class="response-output"></div>
+  </div>
+  <script>
+    async function loadDashboard() {
+      const r = await fetch('/api/user/dashboard');
+      const data = await r.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+      // ⚠️ LEVEL 1: Frontend reads success from response and redirects
+      // An attacker intercepting this could modify success:false → true
+    }
+    async function logout() {
+      await fetch('/api/auth/logout', {method:'POST'});
+      window.location = '/login';
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>

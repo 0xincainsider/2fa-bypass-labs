@@ -1,0 +1,28 @@
+<!-- LOGIN VIEW -->
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Login — 2FA Lab</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <nav class="navbar"><div class="nav-brand">🛡️ 2FA Lab <span class="badge-vuln">⚠️ VULNERABLE</span></div><div class="nav-links"><a href="/">Home</a></div></nav>
+  <div class="auth-page">
+    <div class="auth-card">
+      <h2>🔐 Login</h2>
+      <div class="input-group"><label>Email</label><input type="email" id="email" value="user@lab.com"></div>
+      <div class="input-group"><label>Password</label><input type="password" id="password" value="password"></div>
+      <button onclick="login()" class="btn-primary full-width">Login</button>
+      <div id="response-output" class="response-output"></div>
+    </div>
+  </div>
+  <script>
+    async function login() {
+      const r = await fetch('/api/auth/login', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+      });
+      const data = await r.json();
+      document.getElementById('response-output').textContent = JSON.stringify(data, null, 2);
+      if (data.success && !data.requires2FA) window.location = '/dashboard';
+    }
+  </script>
+</body>
+</html>

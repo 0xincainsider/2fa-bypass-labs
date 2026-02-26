@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Admin — 2FA Lab</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <nav class="navbar"><div class="nav-brand">🛡️ 2FA Lab <span class="badge-vuln">⚠️ VULNERABLE</span></div><div class="nav-links"><a href="/">Home</a></div></nav>
+  <div class="admin-page">
+    <h1>👑 Admin Panel</h1>
+    <p class="hint">Access requires: <code>is_admin=true</code> + completed 2FA</p>
+    <p>To reach the admin panel, complete <strong>Level 16</strong> and then use the admin account (<code>admin@lab.com</code> / <code>password</code>).</p>
+    <button onclick="loadAdmin()" class="btn-primary">Access Admin Panel</button>
+    <div id="output" class="response-output"></div>
+  </div>
+  <script>
+    async function loadAdmin() {
+      const r = await fetch('/api/admin/panel');
+      const data = await r.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>

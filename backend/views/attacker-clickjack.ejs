@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Attacker Clickjacking — Level 12</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .clickjack-wrapper {
+      position: relative;
+      width: 400px;
+      height: 200px;
+      margin: 2rem auto;
+    }
+    iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      opacity: 0.1; /* ⚠️ In real attack: opacity:0 makes it invisible */
+      z-index: 2;
+      border: 2px dashed red;
+    }
+    .fake-button {
+      position: absolute;
+      top: 70px; left: 140px;
+      z-index: 1;
+      background: #4caf50;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .opacity-control { margin: 1rem; }
+  </style>
+</head>
+<body>
+  <div style="padding:2rem;">
+    <h2>⚔️ Level 12 — Clickjacking Demo</h2>
+    <p>The iframe below loads the target page (which lacks <code>X-Frame-Options</code>)
+       and overlays it with a fake "Win a Prize!" button.</p>
+    <p>When the victim clicks the green button, they're actually clicking the hidden 
+       "Disable 2FA" button inside the iframe.</p>
+
+    <div class="opacity-control">
+      <label>iframe opacity: <input type="range" min="0" max="100" value="10" 
+             oninput="document.querySelector('iframe').style.opacity = this.value/100 + ''; document.getElementById('opval').textContent=this.value+'%'">
+      </label>
+      <span id="opval">10%</span>
+      <small>(In a real attack this would be 0%)</small>
+    </div>
+
+    <div class="clickjack-wrapper">
+      <!-- ⚠️ VULNERABLE: This iframe loads because X-Frame-Options is not set -->
+      <iframe src="http://localhost:3000/level/12" title="Hidden target"></iframe>
+      <button class="fake-button" onclick="alert('You clicked the fake button — but the iframe form was submitted!')">
+        🎉 Win a Prize!
+      </button>
+    </div>
+
+    <hr>
+    <h3>📖 What's Happening</h3>
+    <p>The target page at <code>/level/12</code> doesn't send 
+       <code>X-Frame-Options: DENY</code> or 
+       <code>Content-Security-Policy: frame-ancestors 'none'</code>.</p>
+    <p>This allows any external site to embed it in an iframe.</p>
+    <p>With <code>opacity: 0</code> the iframe is invisible, and the victim clicks 
+       what appears to be a harmless button but is actually clicking inside the target app.</p>
+  </div>
+</body>
+</html>

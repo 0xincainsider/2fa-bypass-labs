@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Register — 2FA Lab</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <nav class="navbar"><div class="nav-brand">🛡️ 2FA Lab <span class="badge-vuln">⚠️ VULNERABLE</span></div><div class="nav-links"><a href="/">Home</a><a href="/login">Login</a></div></nav>
+  <div class="auth-page">
+    <div class="auth-card">
+      <h2>📝 Register</h2>
+      <div class="input-group"><label>Email</label><input type="email" id="email" placeholder="you@example.com"></div>
+      <div class="input-group"><label>Password</label><input type="password" id="password" placeholder="password"></div>
+      <button onclick="register()" class="btn-primary full-width">Register</button>
+      <div id="response-output" class="response-output"></div>
+    </div>
+  </div>
+  <script>
+    async function register() {
+      const r = await fetch('/api/auth/register', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+      });
+      const data = await r.json();
+      document.getElementById('response-output').textContent = JSON.stringify(data, null, 2);
+      if (data.success) setTimeout(() => window.location = '/login', 1000);
+    }
+  </script>
+</body>
+</html>

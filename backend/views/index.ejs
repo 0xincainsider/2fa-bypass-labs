@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2FA Bypass Mastery Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="shield">🛡️</span>
+      <span>2FA Bypass Mastery Lab</span>
+      <span class="badge-vuln">⚠️ INTENTIONALLY VULNERABLE</span>
+    </div>
+    <div class="nav-links">
+      <a href="/login">Login</a>
+      <a href="/register">Register</a>
+      <a href="/admin">Admin</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-content">
+      <h1>🔐 2FA Bypass Mastery Lab</h1>
+      <p class="subtitle">16 Progressive levels of 2FA authentication vulnerabilities</p>
+      <div class="warning-banner">
+        ⚠️ This application is <strong>intentionally vulnerable</strong>. 
+        For educational use only. Do not deploy in production.
+      </div>
+      <div class="creds-box">
+        <h3>📋 Lab Credentials</h3>
+        <table>
+          <tr><th>Account</th><th>Email</th><th>Password</th></tr>
+          <tr><td>User</td><td>user@lab.com</td><td>password</td></tr>
+          <tr><td>Victim</td><td>victim@lab.com</td><td>password</td></tr>
+          <tr><td>Attacker</td><td>attacker@lab.com</td><td>password</td></tr>
+          <tr><td>Admin</td><td>admin@lab.com</td><td>password</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="levels-grid">
+    <h2>🎯 Lab Levels</h2>
+    <div class="grid">
+      <% 
+      const levels = [
+        { n:1,  name:"Response Manipulation",       difficulty:"beginner",      tags:["burp","intercept"] },
+        { n:2,  name:"Direct Endpoint Bypass",      difficulty:"beginner",      tags:["direct-access"] },
+        { n:3,  name:"OTP Leaked in Response",      difficulty:"beginner",      tags:["information-disclosure"] },
+        { n:4,  name:"Client-Side OTP Logic",       difficulty:"beginner",      tags:["javascript","devtools"] },
+        { n:5,  name:"OTP Reuse",                   difficulty:"beginner",      tags:["logic-flaw"] },
+        { n:6,  name:"Brute Force (No Rate Limit)", difficulty:"intermediate",  tags:["brute-force","burp-intruder"] },
+        { n:7,  name:"OTP Not Bound to User",       difficulty:"intermediate",  tags:["logic-flaw","user-binding"] },
+        { n:8,  name:"Session Permission Sharing",  difficulty:"intermediate",  tags:["session","privilege"] },
+        { n:9,  name:"Null/Empty Value Bypass",     difficulty:"intermediate",  tags:["input-validation"] },
+        { n:10, name:"X-Forwarded-For Bypass",      difficulty:"intermediate",  tags:["header-injection","ip-spoof"] },
+        { n:11, name:"CSRF Disable 2FA",            difficulty:"advanced",      tags:["csrf","social-engineering"] },
+        { n:12, name:"Clickjacking Disable 2FA",    difficulty:"advanced",      tags:["clickjacking","iframe"] },
+        { n:13, name:"Password Change Disables 2FA",difficulty:"advanced",      tags:["logic-flaw","side-effect"] },
+        { n:14, name:"Sessions Not Invalidated",    difficulty:"advanced",      tags:["session-management"] },
+        { n:15, name:"Backup Codes Vulnerable",     difficulty:"advanced",      tags:["brute-force","backup-codes"] },
+        { n:16, name:"HTTP Method Bypass",          difficulty:"expert",        tags:["method-bypass","rest"] },
+      ];
+      %>
+      <% levels.forEach(l => { %>
+      <a href="/level/<%= l.n %>" class="level-card difficulty-<%= l.difficulty %>">
+        <div class="level-num">L<%= l.n %></div>
+        <div class="level-info">
+          <div class="level-name"><%= l.name %></div>
+          <div class="level-tags">
+            <% l.tags.forEach(t => { %><span class="tag"><%= t %></span><% }) %>
+          </div>
+        </div>
+        <div class="level-diff"><%= l.difficulty %></div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="/styles.css">
+</body>
+</html>

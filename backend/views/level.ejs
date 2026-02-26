@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Level <%= level %> — 2FA Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="shield">🛡️</span> 2FA Bypass Mastery Lab
+      <span class="badge-vuln">⚠️ VULNERABLE</span>
+    </div>
+    <div class="nav-links">
+      <a href="/">← All Levels</a>
+    </div>
+  </nav>
+
+  <div class="level-page">
+    <% const levelData = {
+      1:  { name:"Response Manipulation",        vuln:"Frontend trusts JSON response value", hint:"Intercept the /verify response in Burp Suite and change success:false to success:true", endpoint:"/api/2fa/level1/verify" },
+      2:  { name:"Direct Endpoint Bypass",        vuln:"Dashboard has no 2FA completion check", hint:"Skip the 2FA page entirely. Access /api/2fa/level2/dashboard directly after login", endpoint:"/api/2fa/level2/dashboard" },
+      3:  { name:"OTP Leaked in HTTP Response",   vuln:"OTP code returned in send response", hint:"Call /api/2fa/level3/send and read the 'code' field in the JSON response", endpoint:"/api/2fa/level3/send" },
+      4:  { name:"Client-Side OTP Logic",         vuln:"OTP hardcoded in public JavaScript file", hint:"Check /otp-level4.js in your browser's DevTools → Sources tab", endpoint:"/api/2fa/level4/verify" },
+      5:  { name:"OTP Reuse",                     vuln:"OTP is never marked as used", hint:"Use an OTP code multiple times — it will always be accepted", endpoint:"/api/2fa/level5/verify" },
+      6:  { name:"Brute Force (No Rate Limit)",   vuln:"No attempt limiting on OTP endpoint", hint:"Use Burp Intruder with a numeric payload list (000000–999999) on the verify endpoint", endpoint:"/api/2fa/level6/verify" },
+      7:  { name:"OTP Not Bound to User",         vuln:"Server checks any active OTP, not user-specific", hint:"Get an OTP for your attacker account, then submit it when verifying victim's account", endpoint:"/api/2fa/level7/verify" },
+      8:  { name:"Session Permission Sharing",    vuln:"twoFaPassed session flag not tied to userId", hint:"Authenticate fully on one account, then change the userId in the request to another user", endpoint:"/api/2fa/level8/verify" },
+      9:  { name:"Null/Empty Value Bypass",       vuln:"Truthy check: if(code) instead of strict comparison", hint:"Send any truthy value as the code — '1', 'true', or any non-empty string", endpoint:"/api/2fa/level9/verify" },
+      10: { name:"X-Forwarded-For Bypass",        vuln:"Server trusts X-Forwarded-For header for IP check", hint:"Add header: X-Forwarded-For: 127.0.0.1 to your request in Burp Suite", endpoint:"/api/2fa/level10/verify" },
+      11: { name:"CSRF Disable 2FA",              vuln:"No CSRF token on /disable endpoint", hint:"Visit /attacker/csrf to see a cross-origin page that silently POSTs to /api/2fa/disable", endpoint:"/api/2fa/disable" },
+      12: { name:"Clickjacking Disable 2FA",      vuln:"No X-Frame-Options header on disable page", hint:"Visit /attacker/clickjack to see an iframe overlaid with a fake button", endpoint:"/api/2fa/level12/disable-via-iframe" },
+      13: { name:"Password Change Disables 2FA",  vuln:"Password change silently sets is_2fa_enabled=0", hint:"Change your password via /api/2fa/level13/password-change and check that 2FA is now disabled", endpoint:"/api/2fa/level13/password-change" },
+      14: { name:"Sessions Not Invalidated",      vuln:"Enabling 2FA doesn't revoke existing sessions", hint:"Login and save your cookie. Enable 2FA. Use the OLD cookie — still works!", endpoint:"/api/2fa/level14/dashboard" },
+      15: { name:"Backup Codes Vulnerable",       vuln:"No rate limit + codes never invalidated", hint:"Backup codes for user@lab.com are predictable (BKUP-001, BKUP-002...). Try them all.", endpoint:"/api/2fa/level15/backup" },
+      16: { name:"HTTP Method Bypass",            vuln:"2FA only validated on POST — GET skips check", hint:"Send: GET /api/2fa/level16/verify?code=anything — the GET handler skips validation", endpoint:"/api/2fa/level16/verify" },
+    } %>
+
+    <% const info = levelData[level] || { name:"Unknown", vuln:"?", hint:"?", endpoint:"?" } %>
+
+    <div class="level-header">
+      <div class="level-badge">LEVEL <%= level %></div>
+      <h1><%= info.name %></h1>
+    </div>
+
+    <div class="level-layout">
+      <!-- Left: Challenge UI -->
+      <div class="challenge-panel">
+        <div class="panel-card">
+          <h3>🎯 Challenge Interface</h3>
+          <div class="input-group">
+            <label>Email</label>
+            <input type="email" id="email" value="user@lab.com" placeholder="user@lab.com">
+          </div>
+          <% if (level !== 10 && level !== 11 && level !== 12 && level !== 13 && level !== 14) { %>
+          <div class="input-group">
+            <label>OTP Code</label>
+            <input type="text" id="otp" placeholder="6-digit code" maxlength="10">
+          </div>
+          <% } %>
+          <% if (level === 13) { %>
+          <div class="input-group">
+            <label>New Password</label>
+            <input type="password" id="newpass" placeholder="new password">
+          </div>
+          <% } %>
+          <% if (level === 15) { %>
+          <div class="input-group">
+            <label>Backup Code</label>
+            <input type="text" id="backupcode" placeholder="e.g. BKUP-001">
+          </div>
+          <% } %>
+
+          <div class="btn-group">
+            <% if ([1,2,3,5,6,7,16].includes(level)) { %>
+            <button onclick="sendOTP()" class="btn-secondary">📤 Send OTP</button>
+            <% } %>
+            <button onclick="verify()" class="btn-primary">✅ Verify / Submit</button>
+          </div>
+
+          <div id="flag-output" class="flag-output hidden"></div>
+          <div id="response-output" class="response-output"></div>
+        </div>
+
+        <!-- Level 4 special: loads otp-level4.js -->
+        <% if (level == 4) { %>
+        <script src="/otp-level4.js"></script>
+        <div class="hint-box">
+          💡 This level loads <code>/otp-level4.js</code> — open DevTools → Sources to inspect it!
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Right: Info panels -->
+      <div class="info-panels">
+        <div class="panel-card vuln-panel">
+          <h3>🔴 Vulnerability</h3>
+          <p><%= info.vuln %></p>
+          <code class="endpoint">Target: <%= info.endpoint %></code>
+        </div>
+
+        <details class="panel-card hint-panel">
+          <summary>💡 Show Hint</summary>
+          <p><%= info.hint %></p>
+        </details>
+
+        <div class="panel-card mitigation-panel">
+          <h3>🟢 Mitigation</h3>
+          <% const mitigations = {
+            1:  "Always validate 2FA server-side. Never let frontend JavaScript control access decisions based on API response values.",
+            2:  "Protect all authenticated endpoints with middleware that checks both session validity AND 2FA completion status.",
+            3:  "Never include the OTP code in the HTTP response. Only return success/failure. Deliver OTP via a separate channel (email, SMS).",
+            4:  "Never put security logic in client-side code. All OTP validation must happen on the server with a secret never exposed to the client.",
+            5:  "Invalidate OTP immediately after first use. Set used=1 in the database before returning success.",
+            6:  "Implement rate limiting: max 5 attempts per user per 15 minutes, exponential backoff, account lockout after repeated failures.",
+            7:  "Always bind OTP to the specific user_id. Query: WHERE user_id = ? AND code = ? instead of WHERE code = ?.",
+            8:  "Store 2FA completion status tied to both session AND user_id. Use req.session[userId + '_2fa_passed'] or store in DB.",
+            9:  "Use strict equality: if (code === expectedCode) not if (code). Validate length, format, and type before comparison.",
+            10: "Never trust X-Forwarded-For for security decisions. Use actual TCP connection IP. If behind proxy, use trusted proxy config.",
+            11: "Implement CSRF tokens on all state-changing endpoints. Validate SameSite=Strict on cookies. Check Origin/Referer headers.",
+            12: "Always set X-Frame-Options: DENY and Content-Security-Policy: frame-ancestors 'none' on sensitive pages.",
+            13: "Never disable 2FA as a side effect of other operations. Password change should require 2FA confirmation, not disable it.",
+            14: "When security-sensitive settings change (enable 2FA, password change), invalidate all existing sessions except the current one.",
+            15: "Rate-limit backup code attempts (3-5 max). Invalidate backup codes after use. Use cryptographically random codes, never sequential.",
+            16: "Use Express Router with explicit method binding. Use app.post() not app.use(). Validate method server-side: if (req.method !== 'POST') return 405.",
+          } %>
+          <p><%= mitigations[level] || 'Validate all inputs server-side with strict checks.' %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LEVEL = <%= level %>;
+
+    async function sendOTP() {
+      const email = document.getElementById('email').value;
+      const r = await fetch(`/api/2fa/level${LEVEL}/send`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ email })
+      });
+      const data = await r.json();
+      showResponse(data);
+      if (data.flag) showFlag(data.flag);
+    }
+
+    async function verify() {
+      const email = document.getElementById('email')?.value;
+      const code  = document.getElementById('otp')?.value;
+      const newpass = document.getElementById('newpass')?.value;
+      const backupCode = document.getElementById('backupcode')?.value;
+
+      let body = { email, code };
+      if (LEVEL === 9)  body = { email, code: code || undefined };
+      if (LEVEL === 10) body = {};
+      if (LEVEL === 13) body = { newPassword: newpass };
+      if (LEVEL === 15) body = { email, backupCode };
+      if (LEVEL === 16) {
+        // ⚠️ Hint: try changing this to GET in Burp Suite!
+        const r = await fetch(`/api/2fa/level16/verify`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await r.json();
+        showResponse(data);
+        if (data.flag) showFlag(data.flag);
+        return;
+      }
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (LEVEL === 10) headers['X-Forwarded-For'] = '127.0.0.1'; // pre-filled for demo
+
+      const endpoint = LEVEL === 11 ? '/api/2fa/disable' :
+                       LEVEL === 12 ? '/api/2fa/level12/disable-via-iframe' :
+                       LEVEL === 14 ? '/api/2fa/level14/dashboard' :
+                       `/api/2fa/level${LEVEL}/verify`;
+
+      const method  = LEVEL === 14 ? 'GET' : 'POST';
+
+      const r = await fetch(endpoint, {
+        method,
+        headers: LEVEL === 14 ? {} : headers,
+        body: method === 'GET' ? undefined : JSON.stringify(body)
+      });
+      const data = await r.json();
+      showResponse(data);
+      if (data.flag) showFlag(data.flag);
+    }
+
+    function showResponse(data) {
+      const el = document.getElementById('response-output');
+      el.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function showFlag(flag) {
+      const el = document.getElementById('flag-output');
+      el.textContent = '🚩 ' + flag;
+      el.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
