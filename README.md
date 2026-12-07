@@ -13,8 +13,8 @@ designed for hands-on security training using Burp Suite and manual exploitation
 ### Launch the Lab
 
 ```bash
-git clone <repo>
-cd 2fa-bypass-mastery-lab
+git clone https://github.com/0xincainsider/2fa-bypass-labs.git
+cd 2fa-bypass-labs
 docker-compose up --build
 ```
 
